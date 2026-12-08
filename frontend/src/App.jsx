@@ -1,5 +1,10 @@
-import BrowseItems from "./pages/BrowseItems";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate
+} from "react-router-dom";
 
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -8,17 +13,23 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ReportItem from "./pages/ReportItem";
+import BrowseItems from "./pages/BrowseItems";
+import ItemDetails from "./pages/ItemDetails";
+import MyReports from "./pages/MyReports";
 
-function Placeholder({ title }) {
-  return (
-    <div className="container" style={{ padding: "60px 0" }}>
-      <h1>{title}</h1>
-      <p>This page is under development.</p>
-    </div>
-  );
+function ProtectedRoute({ children }) {
+
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
 }
 
 export default function App() {
+
   return (
     <BrowserRouter>
 
@@ -27,7 +38,6 @@ export default function App() {
         <Navbar />
 
         <main>
-
           <Routes>
 
             <Route path="/" element={<Home />} />
@@ -36,30 +46,47 @@ export default function App() {
 
             <Route path="/register" element={<Register />} />
 
+            <Route path="/browse" element={<BrowseItems />} />
+
+            <Route path="/items/:id" element={<ItemDetails />} />
+
             <Route
               path="/report/lost"
-              element={<ReportItem type="Lost" />}
+              element={
+                <ProtectedRoute>
+                  <ReportItem key="lost" type="Lost" />
+                </ProtectedRoute>
+              }
             />
 
             <Route
               path="/report/found"
-              element={<ReportItem type="Found" />}
+              element={
+                <ProtectedRoute>
+                  <ReportItem key="found" type="Found" />
+                </ProtectedRoute>
+              }
             />
-
-            <Route path="/browse" element={<BrowseItems />} />
 
             <Route
               path="/my-reports"
-              element={<Placeholder title="My Reports" />}
+              element={
+                <ProtectedRoute>
+                  <MyReports />
+                </ProtectedRoute>
+              }
             />
 
             <Route
               path="*"
-              element={<Placeholder title="Page Not Found" />}
+              element={
+                <div className="empty-state">
+                  <h1>404 - Page Not Found</h1>
+                </div>
+              }
             />
 
           </Routes>
-
         </main>
 
         <Footer />

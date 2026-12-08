@@ -1,22 +1,79 @@
 
+import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { Package, MapPin, CalendarDays, Mail } from "lucide-react";
-import { sampleItems } from "./BrowseItems";
+import {
+  Package,
+  MapPin,
+  CalendarDays,
+  Mail
+} from "lucide-react";
+
+import api from "../services/api";
 import "../styles/items.css";
 
 export default function ItemDetails() {
 
   const { id } = useParams();
 
-  const item = sampleItems.find((item) => item._id === id);
+  const [item, setItem] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  if (!item) {
+  useEffect(() => {
+
+    async function fetchItem() {
+
+      setLoading(true);
+      setError("");
+
+      try {
+
+        const response = await api.get(`/items/${id}`);
+
+        const data = response.data?.item || response.data;
+
+        if (!data || !data._id) {
+          throw new Error("Invalid item response");
+        }
+
+        setItem(data);
+
+      } catch (error) {
+
+        setError(
+          error.response?.data?.message ||
+          "Unable to load item details."
+        );
+
+      } finally {
+
+        setLoading(false);
+
+      }
+    }
+
+    fetchItem();
+
+  }, [id]);
+
+  if (loading) {
     return (
       <div className="empty-state">
-        <h2>Item not found</h2>
+        <h3>Loading item details...</h3>
+      </div>
+    );
+  }
+
+  if (error || !item) {
+    return (
+      <div className="empty-state">
+
+        <h2>{error || "Item not found"}</h2>
+
         <Link to="/browse" className="btn btn-primary">
           Back to Browse
         </Link>
+
       </div>
     );
   }
@@ -25,8 +82,11 @@ export default function ItemDetails() {
     <section className="items-page">
 
       <div className="page-heading">
+
         <h1>Item Details</h1>
+
         <p>View information about the reported item.</p>
+
       </div>
 
       <div className="container">
@@ -39,7 +99,9 @@ export default function ItemDetails() {
 
           <div className="details-content">
 
-            <span className={`item-badge ${item.type.toLowerCase()}`}>
+            <span
+              className={`item-badge ${item.type.toLowerCase()}`}
+            >
               {item.type}
             </span>
 
@@ -59,9 +121,14 @@ export default function ItemDetails() {
               {new Date(item.date).toLocaleDateString("en-IN")}
             </p>
 
+            <p>
+              Status: <strong>{item.status}</strong>
+            </p>
+
             <hr />
 
             <h3>Description</h3>
+
             <p>{item.description}</p>
 
             <h3>Contact Information</h3>
@@ -76,8 +143,11 @@ export default function ItemDetails() {
             </Link>
 
           </div>
+
         </div>
+
       </div>
+
     </section>
   );
 }

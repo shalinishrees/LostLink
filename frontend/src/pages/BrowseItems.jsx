@@ -1,59 +1,55 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search } from "lucide-react";
 import ItemCard from "../components/ItemCard";
+import api from "../services/api";
 import "../styles/items.css";
-
-
-// eslint-disable-next-line react-refresh/only-export-components
-export const sampleItems = [
-  {
-    _id: "1",
-    title: "Black Wallet",
-    category: "Wallet",
-    type: "Lost",
-    location: "College Library",
-    date: "2026-12-07",
-    description: "Black leather wallet lost near the library.",
-    contact: "demo1@example.com",
-    status: "Open"
-  },
-  {
-    _id: "2",
-    title: "Silver Keys",
-    category: "Keys",
-    type: "Found",
-    location: "Parking Area",
-    date: "2026-12-08",
-    description: "A set of silver keys found near the parking area.",
-    contact: "demo2@example.com",
-    status: "Open"
-  },
-  {
-    _id: "3",
-    title: "Blue Backpack",
-    category: "Bags",
-    type: "Lost",
-    location: "College Canteen",
-    date: "2026-12-06",
-    description: "Blue backpack containing notebooks.",
-    contact: "demo3@example.com",
-    status: "Open"
-  }
-];
-
 
 export default function BrowseItems() {
 
+  const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("All");
   const [category, setCategory] = useState("All");
 
-  const filteredItems = sampleItems.filter((item) => {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+
+    async function fetchItems() {
+      try {
+        const response = await api.get("/items");
+
+        const data = Array.isArray(response.data)
+          ? response.data
+          : response.data?.items;
+
+        if (!Array.isArray(data)) {
+          throw new Error("Invalid API response");
+        }
+
+        setItems(data);
+
+      } catch {
+        setError(
+          "Unable to load items. Please check the backend connection."
+        );
+
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchItems();
+
+  }, []);
+
+  const filteredItems = items.filter((item) => {
 
     const matchesSearch =
-      item.title.toLowerCase().includes(search.toLowerCase()) ||
-      item.location.toLowerCase().includes(search.toLowerCase());
+      (item.title || "").toLowerCase().includes(search.toLowerCase()) ||
+      (item.location || "").toLowerCase().includes(search.toLowerCase());
 
     const matchesType =
       type === "All" || item.type === type;
@@ -69,7 +65,9 @@ export default function BrowseItems() {
 
       <div className="page-heading">
         <h1>Browse Items</h1>
-        <p>Discover lost and found items in your community.</p>
+        <p>
+          Discover lost and found items in your community.
+        </p>
       </div>
 
       <div className="container">
@@ -77,6 +75,7 @@ export default function BrowseItems() {
         <div className="filter-bar">
 
           <div className="search-box">
+
             <Search size={20} />
 
             <input
@@ -86,10 +85,11 @@ export default function BrowseItems() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
+
           </div>
 
           <select
-            aria-label="Filter by item type"
+            aria-label="Filter by type"
             value={type}
             onChange={(e) => setType(e.target.value)}
           >
@@ -115,27 +115,49 @@ export default function BrowseItems() {
 
         </div>
 
-        <p className="results-count">
-          Showing {filteredItems.length} item(s)
-        </p>
+        {loading ? (
 
-        {filteredItems.length > 0 ? (
+          <div className="empty-state">
+            <h3>Loading items...</h3>
+          </div>
 
-          <div className="items-grid">
+        ) : error ? (
 
-            {filteredItems.map((item) => (
-              <ItemCard key={item._id} item={item} />
-            ))}
-
+          <div className="empty-state">
+            <h3>Unable to load items</h3>
+            <p>{error}</p>
           </div>
 
         ) : (
 
-          <div className="empty-state">
-            <Search size={40} />
-            <h3>No items found</h3>
-            <p>Try a different search or filter.</p>
-          </div>
+          <>
+            <p className="results-count">
+              Showing {filteredItems.length} item(s)
+            </p>
+
+            {filteredItems.length > 0 ? (
+
+              <div className="items-grid">
+
+                {filteredItems.map((item) => (
+                  <ItemCard
+                    key={item._id}
+                    item={item}
+                  />
+                ))}
+
+              </div>
+
+            ) : (
+
+              <div className="empty-state">
+                <Search size={40} />
+                <h3>No items found</h3>
+                <p>Try a different search or filter.</p>
+              </div>
+
+            )}
+          </>
 
         )}
 

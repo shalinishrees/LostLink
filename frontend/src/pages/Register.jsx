@@ -1,20 +1,45 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import api from "../services/api";
 import { UserPlus } from "lucide-react";
 import "../styles/forms.css";
 
 export default function Register() {
-
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
 
-  function handleSubmit(e) {
-    e.preventDefault();
-    setMessage("Form validated. Backend connection pending.");
+ 
+async function handleSubmit(e) {
+  e.preventDefault();
+
+  setMessage("");
+  setLoading(true);
+
+  try {
+    await api.post("/auth/register", {
+      name,
+      email,
+      password
+    });
+
+    navigate("/login");
+
+  } catch (error) {
+    setMessage(
+      error.response?.data?.message ||
+      "Registration failed. Please try again."
+    );
+
+  } finally {
+    setLoading(false);
   }
+}
+
 
   return (
     <section className="form-page">
@@ -76,9 +101,13 @@ export default function Register() {
             </p>
           )}
 
-          <button type="submit" className="btn btn-primary form-btn">
-            Create Account
-          </button>
+          <button
+  type="submit"
+  className="btn btn-primary form-btn"
+  disabled={loading}
+>
+  {loading ? "Creating Account..." : "Create Account"}
+</button>
 
         </form>
 
